@@ -1,0 +1,27 @@
+name: Renovate auto-merge
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'renovate[bot]' && github.repository == 'STNS/libnss'
+    steps:
+      - name: Enable auto-merge for non-major Renovate PRs
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, sys
+          body = os.environ.get('PR_BODY') or ''
+          m = re.search(r'`v?(\d+)(?:\.\d+)*`\s*(?:→|->)\s*`v?(\d+)(?:\.\d+)*`', body)
+          if m and m.group(1) != m.group(2):
+              print(f"Major update {m.group(1)} -> {m.group(2)}; skipping auto-merge")
+              sys.exit(0)
+          subprocess.run(['gh', 'pr', 'merge', '--auto', '--merge', os.environ['PR_URL']], check=True)
+          PY
