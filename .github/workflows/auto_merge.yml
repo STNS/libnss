@@ -19,9 +19,8 @@ jobs:
           python3 - <<'PY'
           import os, re, subprocess, sys
           body = os.environ.get('PR_BODY') or ''
-          m = re.search(r'`v?(\d+)(?:\.\d+)*`\s*(?:→|->)\s*`v?(\d+)(?:\.\d+)*`', body)
-          if m and m.group(1) != m.group(2):
-              print(f"Major update {m.group(1)} -> {m.group(2)}; skipping auto-merge")
+          if re.search(r'\|\s*major\s*\|', body):
+              print("Major update; skipping auto-merge")
               sys.exit(0)
           subprocess.run(['gh', 'pr', 'merge', '--auto', '--merge', os.environ['PR_URL']], check=True)
           PY
